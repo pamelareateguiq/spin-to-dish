@@ -99,12 +99,14 @@ function Index() {
     if (!category) return;
     clearHistory(category);
     setRemaining(remainingCount(category));
+    refreshTotalAvailable();
     setResetNotice(false);
   };
 
   const resetAllHistory = () => {
     clearAllHistory();
     if (category) setRemaining(remainingCount(category));
+    refreshTotalAvailable();
     setResetNotice(false);
   };
 
