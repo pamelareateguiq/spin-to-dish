@@ -207,6 +207,22 @@ function Index() {
               <BigButton variant="soft" onClick={reset}>
                 🏠 NUEVA CATEGORÍA
               </BigButton>
+              <div className="flex justify-center gap-4">
+                <button
+                  type="button"
+                  onClick={resetCurrentHistory}
+                  className="text-xs font-bold text-muted-foreground underline underline-offset-4"
+                >
+                  Reiniciar historial de {category.name}
+                </button>
+                <button
+                  type="button"
+                  onClick={resetAllHistory}
+                  className="text-xs font-bold text-muted-foreground underline underline-offset-4"
+                >
+                  Reiniciar todo
+                </button>
+              </div>
             </>
           )}
         </div>
