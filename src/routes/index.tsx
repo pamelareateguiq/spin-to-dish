@@ -255,6 +255,12 @@ function Index() {
         <span>{categories.length} categorías</span>
         <span className="text-accent">•</span>
         <span>{totalVideos} videos</span>
+        {totalAvailable < totalVideos && (
+          <>
+            <span className="text-accent">•</span>
+            <span>{totalAvailable} disponibles</span>
+          </>
+        )}
       </footer>
     </main>
   );
