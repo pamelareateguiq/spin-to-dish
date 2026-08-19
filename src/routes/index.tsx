@@ -10,6 +10,13 @@ import {
   type Category,
 } from "@/data/categories";
 import { useSpinner } from "@/hooks/use-spinner";
+import {
+  addToHistory,
+  clearAllHistory,
+  clearHistory,
+  pickUnusedNumber,
+  remainingCount,
+} from "@/lib/history";
 import { cn } from "@/lib/utils";
 
 const TITLE = "¿Qué cocino hoy? — Ruleta de recetas";
@@ -34,6 +41,8 @@ function Index() {
   const [stage, setStage] = useState<Stage>("idle");
   const [category, setCategory] = useState<Category | null>(null);
   const [videoNumber, setVideoNumber] = useState<number | null>(null);
+  const [remaining, setRemaining] = useState<number | null>(null);
+  const [resetNotice, setResetNotice] = useState(false);
 
   const catSpinner = useSpinner<Category>(
     useCallback(() => randomCategory(), []),
@@ -56,8 +65,12 @@ function Index() {
   };
 
   const spinNumber = (cat: Category) => {
+    const { value, didReset } = pickUnusedNumber(cat);
+    setResetNotice(didReset);
     setStage("spinningNumber");
-    numSpinner.spin(randomInt(cat.count), (n) => {
+    numSpinner.spin(value, (n) => {
+      addToHistory(cat, n);
+      setRemaining(remainingCount(cat));
       setVideoNumber(n);
       setStage("result");
     });
@@ -67,6 +80,20 @@ function Index() {
     setStage("idle");
     setCategory(null);
     setVideoNumber(null);
+    setResetNotice(false);
+  };
+
+  const resetCurrentHistory = () => {
+    if (!category) return;
+    clearHistory(category);
+    setRemaining(remainingCount(category));
+    setResetNotice(false);
+  };
+
+  const resetAllHistory = () => {
+    clearAllHistory();
+    if (category) setRemaining(remainingCount(category));
+    setResetNotice(false);
   };
 
   const shownCategory = stage === "spinningCategory" ? catSpinner.display : category;
@@ -149,6 +176,14 @@ function Index() {
                   <p className="mt-2 text-sm text-muted-foreground">
                     Busca este video en tu colección de TikTok.
                   </p>
+                  {resetNotice && (
+                    <p className="mt-2 text-sm font-bold text-accent">
+                      Ya cocinaste todos los videos de esta categoría. ¡Reiniciando!
+                    </p>
+                  )}
+                  <p className="mt-1 text-xs font-bold text-muted-foreground">
+                    Quedan {remaining ?? 0} videos disponibles
+                  </p>
                 </div>
               )}
             </>
@@ -172,6 +207,22 @@ function Index() {
               <BigButton variant="soft" onClick={reset}>
                 🏠 NUEVA CATEGORÍA
               </BigButton>
+              <div className="flex justify-center gap-4">
+                <button
+                  type="button"
+                  onClick={resetCurrentHistory}
+                  className="text-xs font-bold text-muted-foreground underline underline-offset-4"
+                >
+                  Reiniciar historial de {category.name}
+                </button>
+                <button
+                  type="button"
+                  onClick={resetAllHistory}
+                  className="text-xs font-bold text-muted-foreground underline underline-offset-4"
+                >
+                  Reiniciar todo
+                </button>
+              </div>
             </>
           )}
         </div>
