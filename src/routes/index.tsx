@@ -41,6 +41,8 @@ function Index() {
   const [stage, setStage] = useState<Stage>("idle");
   const [category, setCategory] = useState<Category | null>(null);
   const [videoNumber, setVideoNumber] = useState<number | null>(null);
+  const [remaining, setRemaining] = useState<number | null>(null);
+  const [resetNotice, setResetNotice] = useState(false);
 
   const catSpinner = useSpinner<Category>(
     useCallback(() => randomCategory(), []),
