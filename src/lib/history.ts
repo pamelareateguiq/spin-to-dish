@@ -1,0 +1,70 @@
+import { categories, type Category } from "@/data/categories";
+
+const prefix = "history_";
+
+function key(cat: Category) {
+  return `${prefix}${cat.name}`;
+}
+
+function safeParse(raw: string | null): number[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((n) => typeof n === "number") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function getHistory(cat: Category): number[] {
+  if (typeof window === "undefined") return [];
+  return safeParse(window.localStorage.getItem(key(cat)));
+}
+
+export function setHistory(cat: Category, values: number[]) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(key(cat), JSON.stringify(values));
+}
+
+export function clearHistory(cat: Category) {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(key(cat));
+}
+
+export function clearAllHistory() {
+  if (typeof window === "undefined") return;
+  for (const c of categories) clearHistory(c);
+}
+
+export function addToHistory(cat: Category, value: number) {
+  const current = getHistory(cat);
+  if (!current.includes(value)) setHistory(cat, [...current, value]);
+}
+
+export function remainingCount(cat: Category) {
+  return Math.max(cat.count - getHistory(cat).length, 0);
+}
+
+/**
+ * Picks a number not yet used in the category.
+ * Returns { value, didReset } — didReset is true when the history was full
+ * and had to be cleared before picking.
+ */
+export function pickUnusedNumber(cat: Category): { value: number; didReset: boolean } {
+  let used = getHistory(cat);
+  let didReset = false;
+
+  if (used.length >= cat.count) {
+    clearHistory(cat);
+    used = [];
+    didReset = true;
+  }
+
+  const available: number[] = [];
+  for (let i = 1; i <= cat.count; i++) {
+    if (!used.includes(i)) available.push(i);
+  }
+
+  const idx = Math.floor(Math.random() * available.length);
+  return { value: available[idx] ?? 1, didReset };
+}
