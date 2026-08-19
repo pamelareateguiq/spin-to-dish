@@ -82,6 +82,7 @@ function Index() {
     numSpinner.spin(value, (n) => {
       addToHistory(cat, n);
       setRemaining(remainingCount(cat));
+      refreshTotalAvailable();
       setVideoNumber(n);
       setStage("result");
     });
