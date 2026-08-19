@@ -56,8 +56,12 @@ function Index() {
   };
 
   const spinNumber = (cat: Category) => {
+    const { value, didReset } = pickUnusedNumber(cat);
+    setResetNotice(didReset);
     setStage("spinningNumber");
-    numSpinner.spin(randomInt(cat.count), (n) => {
+    numSpinner.spin(value, (n) => {
+      addToHistory(cat, n);
+      setRemaining(remainingCount(cat));
       setVideoNumber(n);
       setStage("result");
     });
@@ -67,6 +71,20 @@ function Index() {
     setStage("idle");
     setCategory(null);
     setVideoNumber(null);
+    setResetNotice(false);
+  };
+
+  const resetCurrentHistory = () => {
+    if (!category) return;
+    clearHistory(category);
+    setRemaining(remainingCount(category));
+    setResetNotice(false);
+  };
+
+  const resetAllHistory = () => {
+    clearAllHistory();
+    if (category) setRemaining(remainingCount(category));
+    setResetNotice(false);
   };
 
   const shownCategory = stage === "spinningCategory" ? catSpinner.display : category;
