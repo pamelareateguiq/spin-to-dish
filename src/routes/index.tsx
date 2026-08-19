@@ -10,6 +10,13 @@ import {
   type Category,
 } from "@/data/categories";
 import { useSpinner } from "@/hooks/use-spinner";
+import {
+  addToHistory,
+  clearAllHistory,
+  clearHistory,
+  pickUnusedNumber,
+  remainingCount,
+} from "@/lib/history";
 import { cn } from "@/lib/utils";
 
 const TITLE = "¿Qué cocino hoy? — Ruleta de recetas";
