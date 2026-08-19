@@ -45,6 +45,15 @@ export function remainingCount(cat: Category) {
   return Math.max(cat.count - getHistory(cat).length, 0);
 }
 
+export function totalAvailableVideos(): number {
+  return categories.reduce((sum, c) => sum + remainingCount(c), 0);
+}
+
+export function getRecentHistory(cat: Category, limit = 5): number[] {
+  const all = getHistory(cat);
+  return all.slice(-limit).reverse();
+}
+
 /**
  * Picks a number not yet used in the category.
  * Returns { value, didReset } — didReset is true when the history was full
