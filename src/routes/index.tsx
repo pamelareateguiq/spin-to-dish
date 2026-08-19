@@ -237,6 +237,15 @@ function Index() {
                   Reiniciar todo
                 </button>
               </div>
+              {getRecentHistory(category).length > 0 && (
+                <p className="text-center text-xs font-bold text-muted-foreground">
+                  <span className="mr-1">{category.emoji}</span>
+                  Recientes:{" "}
+                  {getRecentHistory(category)
+                    .map((n) => `#${padNumber(n)}`)
+                    .join(" · ")}
+                </p>
+              )}
             </>
           )}
         </div>
