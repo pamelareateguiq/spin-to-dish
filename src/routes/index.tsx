@@ -44,7 +44,16 @@ function Index() {
   const [category, setCategory] = useState<Category | null>(null);
   const [videoNumber, setVideoNumber] = useState<number | null>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
+  const [totalAvailable, setTotalAvailable] = useState<number>(totalVideos);
   const [resetNotice, setResetNotice] = useState(false);
+
+  const refreshTotalAvailable = useCallback(() => {
+    setTotalAvailable(totalAvailableVideos());
+  }, []);
+
+  useEffect(() => {
+    refreshTotalAvailable();
+  }, [refreshTotalAvailable]);
 
   const catSpinner = useSpinner<Category>(
     useCallback(() => randomCategory(), []),
