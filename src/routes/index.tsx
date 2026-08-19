@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import {
   categories,
@@ -14,8 +14,10 @@ import {
   addToHistory,
   clearAllHistory,
   clearHistory,
+  getRecentHistory,
   pickUnusedNumber,
   remainingCount,
+  totalAvailableVideos,
 } from "@/lib/history";
 import { cn } from "@/lib/utils";
 
@@ -42,7 +44,16 @@ function Index() {
   const [category, setCategory] = useState<Category | null>(null);
   const [videoNumber, setVideoNumber] = useState<number | null>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
+  const [totalAvailable, setTotalAvailable] = useState<number>(totalVideos);
   const [resetNotice, setResetNotice] = useState(false);
+
+  const refreshTotalAvailable = useCallback(() => {
+    setTotalAvailable(totalAvailableVideos());
+  }, []);
+
+  useEffect(() => {
+    refreshTotalAvailable();
+  }, [refreshTotalAvailable]);
 
   const catSpinner = useSpinner<Category>(
     useCallback(() => randomCategory(), []),
@@ -71,6 +82,7 @@ function Index() {
     numSpinner.spin(value, (n) => {
       addToHistory(cat, n);
       setRemaining(remainingCount(cat));
+      refreshTotalAvailable();
       setVideoNumber(n);
       setStage("result");
     });
@@ -87,12 +99,14 @@ function Index() {
     if (!category) return;
     clearHistory(category);
     setRemaining(remainingCount(category));
+    refreshTotalAvailable();
     setResetNotice(false);
   };
 
   const resetAllHistory = () => {
     clearAllHistory();
     if (category) setRemaining(remainingCount(category));
+    refreshTotalAvailable();
     setResetNotice(false);
   };
 
@@ -223,6 +237,15 @@ function Index() {
                   Reiniciar todo
                 </button>
               </div>
+              {getRecentHistory(category).length > 0 && (
+                <p className="text-center text-xs font-bold text-muted-foreground">
+                  <span className="mr-1">{category.emoji}</span>
+                  Recientes:{" "}
+                  {getRecentHistory(category)
+                    .map((n) => `#${padNumber(n)}`)
+                    .join(" · ")}
+                </p>
+              )}
             </>
           )}
         </div>
@@ -232,6 +255,12 @@ function Index() {
         <span>{categories.length} categorías</span>
         <span className="text-accent">•</span>
         <span>{totalVideos} videos</span>
+        {totalAvailable < totalVideos && (
+          <>
+            <span className="text-accent">•</span>
+            <span>{totalAvailable} disponibles</span>
+          </>
+        )}
       </footer>
     </main>
   );
