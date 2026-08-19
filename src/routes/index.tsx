@@ -14,8 +14,10 @@ import {
   addToHistory,
   clearAllHistory,
   clearHistory,
+  getRecentHistory,
   pickUnusedNumber,
   remainingCount,
+  totalAvailableVideos,
 } from "@/lib/history";
 import { cn } from "@/lib/utils";
 
