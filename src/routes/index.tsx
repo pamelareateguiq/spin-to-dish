@@ -176,6 +176,14 @@ function Index() {
                   <p className="mt-2 text-sm text-muted-foreground">
                     Busca este video en tu colección de TikTok.
                   </p>
+                  {resetNotice && (
+                    <p className="mt-2 text-sm font-bold text-accent">
+                      Ya cocinaste todos los videos de esta categoría. ¡Reiniciando!
+                    </p>
+                  )}
+                  <p className="mt-1 text-xs font-bold text-muted-foreground">
+                    Quedan {remaining ?? 0} videos disponibles
+                  </p>
                 </div>
               )}
             </>
