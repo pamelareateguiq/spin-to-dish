@@ -3,7 +3,7 @@ import { categories, type Category } from "@/data/categories";
 const prefix = "history_";
 
 function key(cat: Category) {
-  return `${prefix}${cat.name}`;
+  return `${prefix}${cat.id}`;
 }
 
 function safeParse(raw: string | null): number[] {
