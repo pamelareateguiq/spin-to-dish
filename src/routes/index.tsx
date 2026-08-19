@@ -1,24 +1,227 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useCallback, useState } from "react";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+import {
+  categories,
+  padNumber,
+  randomCategory,
+  randomInt,
+  totalVideos,
+  type Category,
+} from "@/data/categories";
+import { useSpinner } from "@/hooks/use-spinner";
+import { cn } from "@/lib/utils";
+
+const TITLE = "¿Qué cocino hoy? — Ruleta de recetas";
+const DESCRIPTION =
+  "Ruleta aleatoria que elige una categoría de cocina y el número del video dentro de tu colección de TikTok.";
+
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: TITLE },
+      { name: "description", content: DESCRIPTION },
+      { property: "og:title", content: TITLE },
+      { property: "og:description", content: DESCRIPTION },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
+type Stage = "idle" | "spinningCategory" | "category" | "spinningNumber" | "result";
+
 function Index() {
+  const [stage, setStage] = useState<Stage>("idle");
+  const [category, setCategory] = useState<Category | null>(null);
+  const [videoNumber, setVideoNumber] = useState<number | null>(null);
+
+  const catSpinner = useSpinner<Category>(
+    useCallback(() => randomCategory(), []),
+    2400,
+  );
+
+  const numSpinner = useSpinner<number>(
+    useCallback(() => randomInt(category?.count ?? 99), [category?.count]),
+    2600,
+  );
+
+  const spinCategory = () => {
+    setVideoNumber(null);
+    setCategory(null);
+    setStage("spinningCategory");
+    catSpinner.spin(randomCategory(), (c) => {
+      setCategory(c);
+      setStage("category");
+    });
+  };
+
+  const spinNumber = (cat: Category) => {
+    setStage("spinningNumber");
+    numSpinner.spin(randomInt(cat.count), (n) => {
+      setVideoNumber(n);
+      setStage("result");
+    });
+  };
+
+  const reset = () => {
+    setStage("idle");
+    setCategory(null);
+    setVideoNumber(null);
+  };
+
+  const shownCategory = stage === "spinningCategory" ? catSpinner.display : category;
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
+    <main className="relative flex min-h-[100dvh] flex-col items-center justify-between overflow-hidden bg-background px-5 py-8 font-sans">
+      <BackgroundDeco />
+
+      <header className="relative z-10 text-center">
+        <div className="text-5xl animate-wobble">🎰</div>
+        <h1 className="mt-2 font-display text-3xl font-extrabold leading-tight tracking-tight text-foreground sm:text-4xl">
+          ¿QUÉ COCINO HOY?
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">Deja que el azar decida.</p>
+      </header>
+
+      <section className="relative z-10 flex w-full max-w-sm flex-1 flex-col items-center justify-center gap-6 py-6">
+        <div className="slot-window flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-[2.5rem] px-6 text-center">
+          {stage === "idle" && (
+            <>
+              <div className="text-8xl">🍳</div>
+              <p className="font-display text-lg text-muted-foreground">
+                Toca GIRAR para empezar
+              </p>
+            </>
+          )}
+
+          {(stage === "spinningCategory" || stage === "category") && (
+            <>
+              {stage === "category" && (
+                <p className="font-display text-xl font-extrabold tracking-widest text-primary">
+                  ¡CATEGORÍA!
+                </p>
+              )}
+              <div
+                key={`${shownCategory?.id}-${stage}`}
+                className={cn(
+                  "text-[6.5rem] leading-none",
+                  stage === "category" && "animate-pop-in",
+                )}
+              >
+                {shownCategory?.emoji ?? "🎲"}
+              </div>
+              {stage === "category" && category && (
+                <div className="animate-pop-in">
+                  <p className="font-display text-4xl font-extrabold uppercase text-foreground">
+                    {category.name}
+                  </p>
+                  <p className="mt-1 text-base font-bold text-muted-foreground">
+                    {category.count} videos
+                  </p>
+                </div>
+              )}
+            </>
+          )}
+
+          {(stage === "spinningNumber" || stage === "result") && category && (
+            <>
+              <p className="font-display text-2xl font-extrabold uppercase text-foreground">
+                <span className="mr-1">{category.emoji}</span>
+                {category.name}
+              </p>
+              <div
+                className={cn(
+                  "font-mono text-[5.5rem] leading-none tabular-nums text-primary",
+                  stage === "result" && "animate-pop-in",
+                )}
+              >
+                {padNumber(
+                  stage === "result"
+                    ? (videoNumber ?? 0)
+                    : (numSpinner.display ?? 0),
+                )}
+              </div>
+              {stage === "result" && (
+                <div className="animate-pop-in">
+                  <p className="font-display text-2xl font-extrabold text-foreground">
+                    VIDEO #{padNumber(videoNumber ?? 0)}
+                  </p>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Busca este video en tu colección de TikTok.
+                  </p>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        <div className="flex w-full flex-col gap-3">
+          {stage === "idle" && <BigButton onClick={spinCategory}>🎲 GIRAR</BigButton>}
+
+          {stage === "category" && category && (
+            <BigButton onClick={() => spinNumber(category)}>🎲 ELEGIR VIDEO</BigButton>
+          )}
+
+          {(stage === "spinningCategory" || stage === "spinningNumber") && (
+            <BigButton disabled>⏳ GIRANDO...</BigButton>
+          )}
+
+          {stage === "result" && category && (
+            <>
+              <BigButton onClick={() => spinNumber(category)}>🔄 GIRAR DE NUEVO</BigButton>
+              <BigButton variant="soft" onClick={reset}>
+                🏠 NUEVA CATEGORÍA
+              </BigButton>
+            </>
+          )}
+        </div>
+      </section>
+
+      <footer className="relative z-10 flex items-center gap-3 rounded-full border border-border bg-card px-5 py-2 text-sm font-bold text-muted-foreground">
+        <span>{categories.length} categorías</span>
+        <span className="text-accent">•</span>
+        <span>{totalVideos} videos</span>
+      </footer>
+    </main>
+  );
+}
+
+function BigButton({
+  children,
+  onClick,
+  disabled,
+  variant = "play",
+}: {
+  children: React.ReactNode;
+  onClick?: () => void;
+  disabled?: boolean;
+  variant?: "play" | "soft";
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={cn(
+        "w-full rounded-3xl px-6 py-5 font-display text-2xl font-extrabold tracking-wide transition-all active:translate-y-1 disabled:opacity-70",
+        variant === "play"
+          ? "text-primary-foreground shadow-[var(--shadow-btn)] active:shadow-none"
+          : "border-2 border-border bg-card text-foreground",
+      )}
+      style={variant === "play" ? { backgroundImage: "var(--gradient-play)" } : undefined}
     >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+      {children}
+    </button>
+  );
+}
+
+function BackgroundDeco() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div className="absolute -left-16 top-10 text-9xl opacity-10">🍅</div>
+      <div className="absolute -right-12 top-1/3 text-9xl opacity-10">🥑</div>
+      <div className="absolute bottom-10 -left-10 text-9xl opacity-10">🧄</div>
+      <div className="absolute -right-16 bottom-24 text-9xl opacity-10">🌶️</div>
     </div>
   );
 }
