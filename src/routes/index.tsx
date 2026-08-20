@@ -1,15 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 
+import { CategoryBelt } from "@/components/CategoryBelt";
+import { NumberSlot } from "@/components/NumberSlot";
 import {
   categories,
+  loadCustomCounts,
   padNumber,
   randomCategory,
-  randomInt,
+  setCategoryCount,
   totalVideos,
   type Category,
 } from "@/data/categories";
-import { useSpinner } from "@/hooks/use-spinner";
 import {
   addToHistory,
   clearAllHistory,
@@ -19,6 +21,7 @@ import {
   remainingCount,
   totalAvailableVideos,
 } from "@/lib/history";
+import { playDing, playFanfare, unlockAudio } from "@/lib/sounds";
 import { cn } from "@/lib/utils";
 
 const TITLE = "¿Qué cocino hoy? — Ruleta de recetas";
@@ -42,75 +45,83 @@ type Stage = "idle" | "spinningCategory" | "category" | "spinningNumber" | "resu
 function Index() {
   const [stage, setStage] = useState<Stage>("idle");
   const [category, setCategory] = useState<Category | null>(null);
+  const [pendingCategory, setPendingCategory] = useState<Category | null>(null);
   const [videoNumber, setVideoNumber] = useState<number | null>(null);
-  const [remaining, setRemaining] = useState<number | null>(null);
-  const [totalAvailable, setTotalAvailable] = useState<number>(totalVideos);
-  const [resetNotice, setResetNotice] = useState(false);
+  const [pendingNumber, setPendingNumber] = useState<number | null>(null);
+  const [total, setTotal] = useState<number>(0);
+  const [totalAvailable, setTotalAvailable] = useState<number>(0);
+  const [editing, setEditing] = useState(false);
+  const [editValue, setEditValue] = useState("");
 
-  const refreshTotalAvailable = useCallback(() => {
+  const refreshTotals = useCallback(() => {
+    setTotal(totalVideos());
     setTotalAvailable(totalAvailableVideos());
   }, []);
 
   useEffect(() => {
-    refreshTotalAvailable();
-  }, [refreshTotalAvailable]);
-
-  const catSpinner = useSpinner<Category>(
-    useCallback(() => randomCategory(), []),
-    2400,
-  );
-
-  const numSpinner = useSpinner<number>(
-    useCallback(() => randomInt(category?.count ?? 99), [category?.count]),
-    2600,
-  );
+    loadCustomCounts();
+    refreshTotals();
+  }, [refreshTotals]);
 
   const spinCategory = () => {
+    unlockAudio();
     setVideoNumber(null);
     setCategory(null);
+    setPendingCategory(randomCategory());
     setStage("spinningCategory");
-    catSpinner.spin(randomCategory(), (c) => {
-      setCategory(c);
-      setStage("category");
-    });
   };
 
   const spinNumber = (cat: Category) => {
-    const { value, didReset } = pickUnusedNumber(cat);
-    setResetNotice(didReset);
+    unlockAudio();
+    const { value } = pickUnusedNumber(cat);
+    setPendingNumber(value);
+    setVideoNumber(null);
     setStage("spinningNumber");
-    numSpinner.spin(value, (n) => {
-      addToHistory(cat, n);
-      setRemaining(remainingCount(cat));
-      refreshTotalAvailable();
-      setVideoNumber(n);
-      setStage("result");
-    });
+  };
+
+  const onCategoryDone = (c: Category) => {
+    playDing();
+    setCategory(c);
+    setStage("category");
+  };
+
+  const onNumberDone = (n: number) => {
+    if (!category) return;
+    playFanfare();
+    addToHistory(category, n);
+    refreshTotals();
+    setVideoNumber(n);
+    setStage("result");
   };
 
   const reset = () => {
     setStage("idle");
     setCategory(null);
     setVideoNumber(null);
-    setResetNotice(false);
   };
 
   const resetCurrentHistory = () => {
     if (!category) return;
     clearHistory(category);
-    setRemaining(remainingCount(category));
-    refreshTotalAvailable();
-    setResetNotice(false);
+    refreshTotals();
   };
 
   const resetAllHistory = () => {
     clearAllHistory();
-    if (category) setRemaining(remainingCount(category));
-    refreshTotalAvailable();
-    setResetNotice(false);
+    refreshTotals();
   };
 
-  const shownCategory = stage === "spinningCategory" ? catSpinner.display : category;
+  const saveCount = () => {
+    if (!category) return;
+    const n = Number.parseInt(editValue, 10);
+    if (Number.isFinite(n)) {
+      const applied = setCategoryCount(category, n);
+      setCategory({ ...category, count: applied });
+      refreshTotals();
+    }
+    setEditValue("");
+    setEditing(false);
+  };
 
   return (
     <main className="relative flex min-h-[100dvh] flex-col items-center justify-between overflow-hidden bg-background px-5 py-8 font-sans">
@@ -135,71 +146,45 @@ function Index() {
             </>
           )}
 
-          {(stage === "spinningCategory" || stage === "category") && (
+          {stage === "spinningCategory" && pendingCategory && (
+            <CategoryBelt winner={pendingCategory} onDone={onCategoryDone} />
+          )}
+
+          {stage === "category" && category && (
             <>
-              {stage === "category" && (
-                <p className="font-display text-xl font-extrabold tracking-widest text-primary">
-                  ¡CATEGORÍA!
-                </p>
-              )}
-              <div
-                key={`${shownCategory?.id}-${stage}`}
-                className={cn(
-                  "text-[6.5rem] leading-none",
-                  stage === "category" && "animate-pop-in",
-                )}
-              >
-                {shownCategory?.emoji ?? "🎲"}
-              </div>
-              {stage === "category" && category && (
-                <div className="animate-pop-in">
-                  <p className="font-display text-4xl font-extrabold uppercase text-foreground">
-                    {category.name}
-                  </p>
-                  <p className="mt-1 text-base font-bold text-muted-foreground">
-                    {category.count} videos
-                  </p>
-                </div>
-              )}
+              <div className="animate-pop-in text-[6.5rem] leading-none">{category.emoji}</div>
+              <p className="animate-pop-in font-display text-3xl font-extrabold uppercase text-foreground">
+                💥 ¡{category.name}!
+              </p>
             </>
           )}
 
-          {(stage === "spinningNumber" || stage === "result") && category && (
+          {stage === "spinningNumber" && category && pendingNumber !== null && (
+            <>
+              <p className="font-display text-lg font-extrabold uppercase text-muted-foreground">
+                <span className="mr-1">{category.emoji}</span>
+                {category.name}
+              </p>
+              <NumberSlot
+                winner={pendingNumber}
+                max={category.count}
+                onDone={onNumberDone}
+              />
+            </>
+          )}
+
+          {stage === "result" && category && (
             <>
               <p className="font-display text-2xl font-extrabold uppercase text-foreground">
                 <span className="mr-1">{category.emoji}</span>
                 {category.name}
               </p>
-              <div
-                className={cn(
-                  "font-mono text-[5.5rem] leading-none tabular-nums text-primary",
-                  stage === "result" && "animate-pop-in",
-                )}
-              >
-                {padNumber(
-                  stage === "result"
-                    ? (videoNumber ?? 0)
-                    : (numSpinner.display ?? 0),
-                )}
+              <div className="animate-pop-in font-mono text-[5rem] leading-none tabular-nums text-primary">
+                #{padNumber(videoNumber ?? 0)}
               </div>
-              {stage === "result" && (
-                <div className="animate-pop-in">
-                  <p className="font-display text-2xl font-extrabold text-foreground">
-                    VIDEO #{padNumber(videoNumber ?? 0)}
-                  </p>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    Busca este video en tu colección de TikTok.
-                  </p>
-                  {resetNotice && (
-                    <p className="mt-2 text-sm font-bold text-accent">
-                      Ya cocinaste todos los videos de esta categoría. ¡Reiniciando!
-                    </p>
-                  )}
-                  <p className="mt-1 text-xs font-bold text-muted-foreground">
-                    Quedan {remaining ?? 0} videos disponibles
-                  </p>
-                </div>
-              )}
+              <p className="font-display text-2xl font-extrabold uppercase text-foreground">
+                BUSCA EL VIDEO {videoNumber ?? 0}
+              </p>
             </>
           )}
         </div>
@@ -221,7 +206,7 @@ function Index() {
               <BigButton variant="soft" onClick={reset}>
                 🏠 NUEVA CATEGORÍA
               </BigButton>
-              <div className="flex justify-center gap-4">
+              <div className="flex flex-wrap justify-center gap-4">
                 <button
                   type="button"
                   onClick={resetCurrentHistory}
@@ -235,6 +220,16 @@ function Index() {
                   className="text-xs font-bold text-muted-foreground underline underline-offset-4"
                 >
                   Reiniciar todo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditValue("");
+                    setEditing(true);
+                  }}
+                  className="text-xs font-bold text-muted-foreground underline underline-offset-4"
+                >
+                  ✏️ Editar
                 </button>
               </div>
               {getRecentHistory(category).length > 0 && (
@@ -254,14 +249,54 @@ function Index() {
       <footer className="relative z-10 flex items-center gap-3 rounded-full border border-border bg-card px-5 py-2 text-sm font-bold text-muted-foreground">
         <span>{categories.length} categorías</span>
         <span className="text-accent">•</span>
-        <span>{totalVideos} videos</span>
-        {totalAvailable < totalVideos && (
+        <span>{total} videos</span>
+        {totalAvailable < total && (
           <>
             <span className="text-accent">•</span>
             <span>{totalAvailable} disponibles</span>
           </>
         )}
       </footer>
+
+      {editing && category && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 px-6">
+          <div className="w-full max-w-xs rounded-3xl border-2 border-border bg-card p-6 text-center">
+            <p className="font-display text-xl font-extrabold text-foreground">
+              {category.emoji} {category.name}
+            </p>
+            <p className="mt-1 text-xs font-bold text-muted-foreground">
+              Cantidad de videos (1–999)
+            </p>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={999}
+              placeholder={String(category.count)}
+              value={editValue}
+              onChange={(e) => setEditValue(e.target.value)}
+              className="mt-4 w-full rounded-2xl border-2 border-border bg-background px-4 py-3 text-center font-mono text-2xl tabular-nums text-foreground outline-none focus:border-primary"
+            />
+            <div className="mt-4 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                className="flex-1 rounded-2xl border-2 border-border bg-card px-4 py-3 font-display text-base font-extrabold text-foreground"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={saveCount}
+                className="flex-1 rounded-2xl px-4 py-3 font-display text-base font-extrabold text-primary-foreground"
+                style={{ backgroundImage: "var(--gradient-play)" }}
+              >
+                Guardar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

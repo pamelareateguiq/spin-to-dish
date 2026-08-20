@@ -19,7 +19,33 @@ export const categories: Category[] = [
   { id: "ensalada", name: "Ensalada", emoji: "🥗", count: 10 },
 ];
 
-export const totalVideos = categories.reduce((sum, c) => sum + c.count, 0);
+const countPrefix = "count_";
+
+/** Reads custom counts from localStorage and applies them to the categories array. */
+export function loadCustomCounts() {
+  if (typeof window === "undefined") return;
+  for (const c of categories) {
+    const raw = window.localStorage.getItem(`${countPrefix}${c.id}`);
+    if (!raw) continue;
+    const n = Number.parseInt(raw, 10);
+    if (Number.isFinite(n) && n >= 1 && n <= 999) c.count = n;
+  }
+}
+
+export function setCategoryCount(cat: Category, value: number) {
+  const n = Math.min(Math.max(Math.round(value), 1), 999);
+  cat.count = n;
+  const target = categories.find((c) => c.id === cat.id);
+  if (target) target.count = n;
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(`${countPrefix}${cat.id}`, String(n));
+  }
+  return n;
+}
+
+export function totalVideos() {
+  return categories.reduce((sum, c) => sum + c.count, 0);
+}
 
 export function randomInt(maxInclusive: number) {
   if (typeof crypto !== "undefined" && crypto.getRandomValues) {

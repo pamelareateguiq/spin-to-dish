@@ -41,8 +41,12 @@ export function addToHistory(cat: Category, value: number) {
   if (!current.includes(value)) setHistory(cat, [...current, value]);
 }
 
+function usedWithinRange(cat: Category): number[] {
+  return getHistory(cat).filter((n) => n >= 1 && n <= cat.count);
+}
+
 export function remainingCount(cat: Category) {
-  return Math.max(cat.count - getHistory(cat).length, 0);
+  return Math.max(cat.count - usedWithinRange(cat).length, 0);
 }
 
 export function totalAvailableVideos(): number {
@@ -60,7 +64,7 @@ export function getRecentHistory(cat: Category, limit = 5): number[] {
  * and had to be cleared before picking.
  */
 export function pickUnusedNumber(cat: Category): { value: number; didReset: boolean } {
-  let used = getHistory(cat);
+  let used = usedWithinRange(cat);
   let didReset = false;
 
   if (used.length >= cat.count) {
@@ -77,3 +81,4 @@ export function pickUnusedNumber(cat: Category): { value: number; didReset: bool
   const idx = Math.floor(Math.random() * available.length);
   return { value: available[idx] ?? 1, didReset };
 }
+
