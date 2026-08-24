@@ -81,4 +81,8 @@ export function pickUnusedNumber(cat: Category): { value: number; didReset: bool
   const idx = Math.floor(Math.random() * available.length);
   return { value: available[idx] ?? 1, didReset };
 }
-
+export function setCategoryCount(cat: Category, newCount: number) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(`count_${cat.id}`, String(newCount));
+  cat.count = newCount;
+}
