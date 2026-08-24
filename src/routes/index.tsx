@@ -185,6 +185,9 @@ function Index() {
               <p className="font-display text-2xl font-extrabold uppercase text-foreground">
                 BUSCA EL VIDEO {videoNumber ?? 0}
               </p>
+              <p className="text-sm text-muted-foreground">
+                Quedan {category ? remainingCount(category) : 0} videos disponibles
+              </p>
             </>
           )}
         </div>
