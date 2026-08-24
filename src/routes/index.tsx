@@ -23,6 +23,7 @@ import {
 } from "@/lib/history";
 import { playDing, playFanfare, unlockAudio } from "@/lib/sounds";
 import { cn } from "@/lib/utils";
+import { CollectionsModal } from "@/components/CollectionsModal";
 
 const TITLE = "¿Qué cocino hoy? — Ruleta de recetas";
 const DESCRIPTION =
@@ -52,6 +53,7 @@ function Index() {
   const [totalAvailable, setTotalAvailable] = useState<number>(0);
   const [editing, setEditing] = useState(false);
   const [editValue, setEditValue] = useState("");
+  const [showCollections, setShowCollections] = useState(false);
 
   const refreshTotals = useCallback(() => {
     setTotal(totalVideos());
@@ -250,16 +252,22 @@ function Index() {
       </section>
 
       <footer className="relative z-10 flex items-center gap-3 rounded-full border border-border bg-card px-5 py-2 text-sm font-bold text-muted-foreground">
-        <span>{categories.length} categorías</span>
-        <span className="text-accent">•</span>
-        <span>{total} videos</span>
-        {totalAvailable < total && (
-          <>
-            <span className="text-accent">•</span>
-            <span>{totalAvailable} disponibles</span>
-          </>
-        )}
-      </footer>
+  <span>{categories.length} categorías</span>
+  <span className="text-accent">•</span>
+  <span>{total} videos</span>
+  {totalAvailable < total && (
+    <>
+      <span className="text-accent">•</span>
+      <span>{totalAvailable} disponibles</span>
+    </>
+  )}
+  <span className="text-accent">•</span>
+  <button type="button" onClick={() => setShowCollections(true)} className="underline underline-offset-2">
+    ⚙️ Gestionar
+  </button>
+</footer>
+
+{showCollections && <CollectionsModal onClose={() => setShowCollections(false)} />}
 
       {editing && category && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 px-6">
