@@ -64,7 +64,7 @@ export function NumberSlot({
   return (
     <div className="relative h-40 w-full overflow-hidden">
       <div
-        className="absolute left-1/2 top-1/2 flex -translate-x-1/2 flex-col items-center"
+        className="absolute left-1/2 top-0 flex flex-col items-center"
         style={{ transform: `translate(-50%, ${-offset - ITEM / 2}px)` }}
       >
         {items.map((n, i) => (
