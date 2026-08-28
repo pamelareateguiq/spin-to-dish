@@ -17,6 +17,7 @@ export const categories: Category[] = [
   { id: "pastas", name: "Pastas", emoji: "🍝", count: 56 },
   { id: "pollo", name: "Pollo", emoji: "🍗", count: 26 },
   { id: "ensalada", name: "Ensalada", emoji: "🥗", count: 10 },
+  { id: "bebidas", emoji: "🥤", name: "Bebidas", count: 50 },
 ];
 
 const countPrefix = "count_";
